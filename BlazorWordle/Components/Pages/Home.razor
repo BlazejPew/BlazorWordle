@@ -1,7 +1,71 @@
 ﻿@page "/"
+@rendermode InteractiveServer
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Wordle</PageTitle>
 
-<h1>Hello, world!</h1>
+<link rel="stylesheet" href="Wordle.css" />
 
-Welcome to your new app.
+<div class="grid">
+    @for (int row = 0; row < 6; row++)
+    {
+        for (int col = 0; col < 5; col++)
+        {
+            <div class="box">
+                @grid[row, col]
+            </div>
+        }
+    }
+</div>
+
+<div class="keyboard">
+    <div class="row row-1">
+        @foreach (var letter in new[] { "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P" })
+        {
+            <button @onclick="() => AddLetter(letter)">@letter</button>
+        }
+    </div>
+
+    <div class="row row-2">
+        @foreach (var letter in new[] { "A", "S", "D", "F", "G", "H", "J", "K", "L" })
+        {
+            <button @onclick="() => AddLetter(letter)">@letter</button>
+        }
+    </div>
+
+    <div class="row row-3">
+        <button class="enter" @onclick="() => SubmitGuess()">ENTER</button>
+        @foreach (var letter in new[] { "Z", "X", "C", "V", "B", "N", "M" })
+        {
+            <button @onclick="() => AddLetter(letter)">@letter</button>
+        }
+        <button class="delete">&#8592;</button>
+    </div>
+</div>
+
+
+
+
+@code {
+    //@onclick="() => RemoveLetter()
+    private string[,] grid = new string[6, 5];
+    private int currentRow = 0;
+    string wyraz = "blaze";
+
+    private void AddLetter(String letter)
+    {
+       
+    }
+
+    private void SubmitGuess()
+    {
+        
+    }
+
+    private void DeleteLetter()
+    {
+       
+    }
+
+ 
+}
+
