@@ -24,7 +24,7 @@
 .grid div {
     width: 62px;
     height: 62px;
-    border: 2px solid darkgrey;
+    border: 2px solid black;
     background-color: white;
     color: black;
     display: flex;
@@ -87,4 +87,19 @@
 
 .keyboard button:hover {
     background-color: #b5b5b7;
+}
+
+.correct {
+    background-color: #6ba966 !important;
+    color: white !important;
+}
+
+.present {
+    background-color: #c9b457 !important;
+    color: white !important;
+}
+
+.absent {
+    background-color: #787c7f !important;
+    color: white !important;
 }

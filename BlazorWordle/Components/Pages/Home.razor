@@ -1,19 +1,20 @@
-﻿@page "/"
+﻿@inject IJSRuntime JSRuntime
+@page "/"
 @rendermode InteractiveServer
 
 <PageTitle>Wordle</PageTitle>
 
-<link rel="stylesheet" href="Wordle.css" />
+<link rel="stylesheet" type="text/css" href="Wordle.css?version=0.1" />
 
 <div class="grid">
     @for (int row = 0; row < 6; row++)
     {
         for (int col = 0; col < 5; col++)
         {
-            <div class="box">
+            <div class="box @GetCellClass(row, col)">
                 @grid[row, col]
             </div>
-        }
+        }   
     }
 </div>
 
@@ -38,34 +39,110 @@
         {
             <button @onclick="() => AddLetter(letter)">@letter</button>
         }
-        <button class="delete">&#8592;</button>
+        <button class="delete" @onclick="DeleteLetter">←</button>
     </div>
 </div>
 
-
-
-
 @code {
-    //@onclick="() => RemoveLetter()
     private string[,] grid = new string[6, 5];
     private int currentRow = 0;
-    string wyraz = "blaze";
-
-    private void AddLetter(String letter)
+    private string word = "blaze".ToUpper();
+    private string[,] cellClasses = new string[6, 5];
+    private bool gameWon = false;
+    private void AddLetter(string letter)
     {
-       
+        if (currentRow < 6)
+        {
+            for (int col = 0; col < 5; col++)
+            {
+                if (string.IsNullOrEmpty(grid[currentRow, col]))
+                {
+                    grid[currentRow, col] = letter;
+                    break;
+                }
+            }
+        }
     }
 
     private void SubmitGuess()
     {
-        
+        if (currentRow < 6)
+        {
+            bool allCellsFilled = true;
+            for (int col = 0; col < 5; col++)
+            {
+                if (string.IsNullOrEmpty(grid[currentRow, col]))
+                {
+                    allCellsFilled = false;
+                    break;
+                }
+            }
+            if (allCellsFilled)
+            {
+                bool isWin = true;
+                for (int col = 0; col < 5; col++)
+                {
+                    if (grid[currentRow, col] == word[col].ToString())
+                    {
+                        cellClasses[currentRow, col] = "correct";
+                    }
+                    else if (!string.IsNullOrEmpty(grid[currentRow, col]) && word.Contains(grid[currentRow, col])) 
+                    {
+                        cellClasses[currentRow, col] = "present";
+                        isWin = false;
+                    }
+                    else 
+                    {
+                        cellClasses[currentRow, col] = "absent";
+                        isWin = false;
+                    }
+                }
+                if (isWin)
+                {
+                    gameWon = true;
+                    StateHasChanged();
+                    ShowWinAlert();
+                }
+
+                currentRow++;
+                
+                if (currentRow == 6 && !gameWon)
+                {
+                    ShowLoseAlert(); 
+                }
+            }
+        }
+      
     }
 
     private void DeleteLetter()
     {
-       
+        if (currentRow < 6)
+        {
+            for (int col = 4; col >= 0; col--)
+            {
+                if (!string.IsNullOrEmpty(grid[currentRow, col]))
+                {
+                    grid[currentRow, col] = null;
+                    break;
+                }
+            }
+        }
     }
 
- 
-}
+    private string GetCellClass(int row, int col)
+    {
+        var cellClass = cellClasses[row, col] ?? "";
+        return cellClass;
+    }
 
+    private void ShowWinAlert()
+    {
+        JSRuntime.InvokeVoidAsync("alert", "Congratulations! You won!");
+    }
+
+    private void ShowLoseAlert()
+    {
+        JSRuntime.InvokeVoidAsync("alert", $"Game Over! The word was {word}. Better luck next time!");
+    }
+}
