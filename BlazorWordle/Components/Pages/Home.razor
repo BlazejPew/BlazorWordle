@@ -1,6 +1,8 @@
-﻿@inject IJSRuntime JSRuntime
-@page "/"
+﻿@page "/"
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
 @rendermode InteractiveServer
+<script src="keyboardListener.js"></script>
 
 <PageTitle>Wordle</PageTitle>
 
@@ -14,7 +16,7 @@
             <div class="box @GetCellClass(row, col)">
                 @grid[row, col]
             </div>
-        }   
+        }
     }
 </div>
 
@@ -22,33 +24,62 @@
     <div class="row row-1">
         @foreach (var letter in new[] { "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P" })
         {
-            <button @onclick="() => AddLetter(letter)">@letter</button>
+            <button @onclick="() => OnKeyPress(letter)">@letter</button>
         }
     </div>
 
     <div class="row row-2">
         @foreach (var letter in new[] { "A", "S", "D", "F", "G", "H", "J", "K", "L" })
         {
-            <button @onclick="() => AddLetter(letter)">@letter</button>
+            <button @onclick="() => OnKeyPress(letter)">@letter</button>
         }
     </div>
 
     <div class="row row-3">
-        <button class="enter" @onclick="() => SubmitGuess()">ENTER</button>
+        <button class="enter" @onclick='() => OnKeyPress("ENTER")'>ENTER</button>
         @foreach (var letter in new[] { "Z", "X", "C", "V", "B", "N", "M" })
         {
-            <button @onclick="() => AddLetter(letter)">@letter</button>
+            <button @onclick="() => OnKeyPress(letter)">@letter</button>
         }
-        <button class="delete" @onclick="DeleteLetter">←</button>
+        <button class="delete" @onclick='() => OnKeyPress("BACKSPACE")'>←</button>
     </div>
 </div>
 
 @code {
+    private DotNetObjectReference<Home>? dotNetHelper;
     private string[,] grid = new string[6, 5];
     private int currentRow = 0;
-    private string word = "blaze".ToUpper();
+    private string word = "BLAZE";
     private string[,] cellClasses = new string[6, 5];
     private bool gameWon = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            dotNetHelper = DotNetObjectReference.Create(this);
+            await JSRuntime.InvokeVoidAsync("registerKeyListener", dotNetHelper);
+        }
+    }
+
+    [JSInvokable]
+    public void OnKeyPress(string key)
+    {
+        if (key == "ENTER")
+        {
+            SubmitGuess();
+        }
+        else if (key == "BACKSPACE")
+        {
+            DeleteLetter();
+        }
+        else if (key.Length == 1 && char.IsLetter(key[0]))
+        {
+            AddLetter(key);
+        }
+        StateHasChanged();
+    }
+
     private void AddLetter(string letter)
     {
         if (currentRow < 6)
@@ -77,26 +108,48 @@
                     break;
                 }
             }
+
             if (allCellsFilled)
             {
                 bool isWin = true;
+                bool[] letterUsed = new bool[5];
+
                 for (int col = 0; col < 5; col++)
                 {
                     if (grid[currentRow, col] == word[col].ToString())
                     {
                         cellClasses[currentRow, col] = "correct";
+                        letterUsed[col] = true;
                     }
-                    else if (!string.IsNullOrEmpty(grid[currentRow, col]) && word.Contains(grid[currentRow, col])) 
+                    else
                     {
-                        cellClasses[currentRow, col] = "present";
-                        isWin = false;
-                    }
-                    else 
-                    {
-                        cellClasses[currentRow, col] = "absent";
                         isWin = false;
                     }
                 }
+
+                for (int col = 0; col < 5; col++)
+                {
+                    if (cellClasses[currentRow, col] != "correct")
+                    {
+                        bool found = false;
+                        for (int i = 0; i < 5; i++)
+                        {
+                            if (grid[currentRow, col] == word[i].ToString() && !letterUsed[i])
+                            {
+                                cellClasses[currentRow, col] = "present";
+                                letterUsed[i] = true;
+                                found = true;
+                                break;
+                            }
+                        }
+
+                        if (!found)
+                        {
+                            cellClasses[currentRow, col] = "absent";
+                        }
+                    }
+                }
+
                 if (isWin)
                 {
                     gameWon = true;
@@ -105,14 +158,13 @@
                 }
 
                 currentRow++;
-                
+
                 if (currentRow == 6 && !gameWon)
                 {
-                    ShowLoseAlert(); 
+                    ShowLoseAlert();
                 }
             }
         }
-      
     }
 
     private void DeleteLetter()
@@ -132,17 +184,23 @@
 
     private string GetCellClass(int row, int col)
     {
-        var cellClass = cellClasses[row, col] ?? "";
-        return cellClass;
+        return cellClasses[row, col] ?? "";
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        dotNetHelper?.Dispose();
     }
 
     private void ShowWinAlert()
     {
         JSRuntime.InvokeVoidAsync("alert", "Congratulations! You won!");
+        JSRuntime.InvokeVoidAsync("eval", "location.reload();");
     }
 
     private void ShowLoseAlert()
     {
         JSRuntime.InvokeVoidAsync("alert", $"Game Over! The word was {word}. Better luck next time!");
+        JSRuntime.InvokeVoidAsync("eval", "location.reload();");
     }
 }
