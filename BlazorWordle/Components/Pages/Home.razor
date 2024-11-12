@@ -13,12 +13,13 @@
     {
         for (int col = 0; col < 5; col++)
         {
-            <div class="box @GetCellClass(row, col)">
+            <div class="tile box @GetCellClass(row, col)" data-col="@col">
                 @grid[row, col]
             </div>
         }
     }
 </div>
+
 
 <div class="keyboard">
     <div class="row row-1">
@@ -89,13 +90,16 @@
                 if (string.IsNullOrEmpty(grid[currentRow, col]))
                 {
                     grid[currentRow, col] = letter;
+
+                    cellClasses[currentRow, col] = "typing"; 
+
                     break;
                 }
             }
         }
     }
 
-    private void SubmitGuess()
+    private async Task SubmitGuess()
     {
         if (currentRow < 6)
         {
@@ -150,10 +154,11 @@
                     }
                 }
 
+                await TriggerAnimationForRow(currentRow); 
+
                 if (isWin)
                 {
                     gameWon = true;
-                    StateHasChanged();
                     ShowWinAlert();
                 }
 
@@ -163,8 +168,24 @@
                 {
                     ShowLoseAlert();
                 }
+
+                StateHasChanged(); 
             }
         }
+    }
+
+    private async Task TriggerAnimationForRow(int row)
+    {
+        for (int col = 0; col < 5; col++) 
+        {
+            if (cellClasses[row, col] == "correct" || cellClasses[row, col] == "present" || cellClasses[row, col] == "absent")
+            {
+                cellClasses[row, col] += " flip";
+                StateHasChanged(); 
+                await Task.Delay(400); 
+            }
+        }
+        await Task.Delay(400);
     }
 
     private void DeleteLetter()
@@ -176,6 +197,7 @@
                 if (!string.IsNullOrEmpty(grid[currentRow, col]))
                 {
                     grid[currentRow, col] = null;
+                    cellClasses[currentRow, col] = "";
                     break;
                 }
             }
@@ -184,8 +206,16 @@
 
     private string GetCellClass(int row, int col)
     {
-        return cellClasses[row, col] ?? "";
+        var className = cellClasses[row, col] ?? "";
+
+        if (string.IsNullOrEmpty(className))
+        {
+            className = "";
+        }
+
+        return className;
     }
+
 
     public async ValueTask DisposeAsync()
     {
