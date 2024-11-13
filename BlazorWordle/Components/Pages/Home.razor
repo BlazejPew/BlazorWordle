@@ -7,6 +7,8 @@
 <PageTitle>Wordle</PageTitle>
 
 <link rel="stylesheet" type="text/css" href="Wordle.css?version=0.1" />
+<link rel="stylesheet" type="text/css" href="Modal.css?version=0.1" />
+
 
 <div class="grid">
     @for (int row = 0; row < 6; row++)
@@ -20,19 +22,18 @@
     }
 </div>
 
-
 <div class="keyboard">
     <div class="row row-1">
         @foreach (var letter in new[] { "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P" })
         {
-            <button @onclick="() => OnKeyPress(letter)">@letter</button>
+                <button @onclick="() => OnKeyPress(letter)">@letter</button>
         }
     </div>
 
     <div class="row row-2">
         @foreach (var letter in new[] { "A", "S", "D", "F", "G", "H", "J", "K", "L" })
         {
-            <button @onclick="() => OnKeyPress(letter)">@letter</button>
+                <button @onclick="() => OnKeyPress(letter)">@letter</button>
         }
     </div>
 
@@ -40,11 +41,14 @@
         <button class="enter" @onclick='() => OnKeyPress("ENTER")'>ENTER</button>
         @foreach (var letter in new[] { "Z", "X", "C", "V", "B", "N", "M" })
         {
-            <button @onclick="() => OnKeyPress(letter)">@letter</button>
+                <button @onclick="() => OnKeyPress(letter)">@letter</button>
         }
         <button class="delete" @onclick='() => OnKeyPress("BACKSPACE")'>←</button>
     </div>
 </div>
+
+<Modal IsVisible="gameOver" OnPlayAgain="RestartGame" Word=@word GameWon=@gameWon />
+
 
 @code {
     private DotNetObjectReference<Home>? dotNetHelper;
@@ -53,6 +57,8 @@
     private string word = "BLAZE";
     private string[,] cellClasses = new string[6, 5];
     private bool gameWon = false;
+    private bool gameOver = false;
+    private bool isGameLocked = false;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -64,8 +70,13 @@
     }
 
     [JSInvokable]
-    public void OnKeyPress(string key)
+    public async Task OnKeyPress(string key)
     {
+        if (isGameLocked)
+        {
+            return;
+        }
+
         if (key == "ENTER")
         {
             SubmitGuess();
@@ -78,11 +89,17 @@
         {
             AddLetter(key);
         }
+
         StateHasChanged();
     }
 
     private void AddLetter(string letter)
     {
+        if (isGameLocked)
+        {
+            return; 
+        }
+
         if (currentRow < 6)
         {
             for (int col = 0; col < 5; col++)
@@ -90,9 +107,7 @@
                 if (string.IsNullOrEmpty(grid[currentRow, col]))
                 {
                     grid[currentRow, col] = letter;
-
-                    cellClasses[currentRow, col] = "typing"; 
-
+                    cellClasses[currentRow, col] = "typing";
                     break;
                 }
             }
@@ -154,38 +169,42 @@
                     }
                 }
 
-                await TriggerAnimationForRow(currentRow); 
+                await TriggerAnimationForRow(currentRow);
 
                 if (isWin)
                 {
                     gameWon = true;
-                    ShowWinAlert();
+                    gameOver = true; 
                 }
 
                 currentRow++;
 
                 if (currentRow == 6 && !gameWon)
                 {
-                    ShowLoseAlert();
+                    gameOver = true; 
                 }
 
-                StateHasChanged(); 
+                StateHasChanged();
             }
         }
     }
 
     private async Task TriggerAnimationForRow(int row)
     {
-        for (int col = 0; col < 5; col++) 
+        isGameLocked = true; 
+
+        for (int col = 0; col < 5; col++)
         {
             if (cellClasses[row, col] == "correct" || cellClasses[row, col] == "present" || cellClasses[row, col] == "absent")
             {
                 cellClasses[row, col] += " flip";
-                StateHasChanged(); 
-                await Task.Delay(400); 
+                StateHasChanged();
+                await Task.Delay(200); 
             }
         }
-        await Task.Delay(400);
+
+        await Task.Delay(200); 
+        isGameLocked = false;  
     }
 
     private void DeleteLetter()
@@ -204,33 +223,28 @@
         }
     }
 
+    private async Task RestartGame()
+    {
+        grid = new string[6, 5];
+        cellClasses = new string[6, 5];
+        currentRow = 0;
+        gameWon = false;
+        gameOver = false;
+        StateHasChanged();
+    }
+
     private string GetCellClass(int row, int col)
     {
         var className = cellClasses[row, col] ?? "";
-
         if (string.IsNullOrEmpty(className))
         {
             className = "";
         }
-
         return className;
     }
-
 
     public async ValueTask DisposeAsync()
     {
         dotNetHelper?.Dispose();
-    }
-
-    private void ShowWinAlert()
-    {
-        JSRuntime.InvokeVoidAsync("alert", "Congratulations! You won!");
-        JSRuntime.InvokeVoidAsync("eval", "location.reload();");
-    }
-
-    private void ShowLoseAlert()
-    {
-        JSRuntime.InvokeVoidAsync("alert", $"Game Over! The word was {word}. Better luck next time!");
-        JSRuntime.InvokeVoidAsync("eval", "location.reload();");
     }
 }

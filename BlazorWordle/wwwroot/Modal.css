@@ -1,0 +1,111 @@
+﻿.modal {
+    display: none; 
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.6);
+    justify-content: center;
+    align-items: center;
+    z-index: 1000; 
+    overflow: hidden; 
+}
+
+.modal.show {
+    display: flex; 
+}
+
+body.no-scroll {
+    overflow: hidden;
+}
+
+.container {
+    background-color: white;
+    border-radius: 10px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+    width: 300px;
+    text-align: center;
+    padding: 20px;
+    position: relative;
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+.header {
+    background-color: #4caf50;
+    color: white;
+    padding: 10px;
+    font-size: 18px;
+    font-weight: bold;
+    border-radius:10px;
+    position: relative;
+}
+.answerLabel {
+    font-weight: bold;
+    margin-top: 10px;
+    font-size: 18px;
+    color: black !important;
+    padding: 0px;
+}
+
+
+.answer {
+    margin: 10px 0;
+    font-size: 24px;
+    font-weight: bold;
+    border: 2px dashed #ccc;
+    padding: 10px;
+    display: inline-block;
+    color: #1C1C21;
+}
+
+.question {
+    color: #888;
+    margin-bottom: 20px;
+    font-size: 16px;
+}
+
+.retry-btn {
+    background-color: #4caf50;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+    .retry-btn:hover {
+        background-color: #45a049;
+    }
+
+@keyframes fadeIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@media (max-width: 480px) {
+    .container {
+        width: 90%;
+    }
+
+    .header {
+        font-size: 16px;
+    }
+
+    .answer {
+        font-size: 20px;
+    }
+
+    .retry-btn {
+        font-size: 14px;
+        padding: 8px 16px;
+    }
+}

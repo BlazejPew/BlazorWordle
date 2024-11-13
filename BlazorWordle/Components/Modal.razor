@@ -1,0 +1,27 @@
+﻿@code {
+    [Parameter] public bool IsVisible { get; set; }
+    [Parameter] public bool GameWon { get; set; }
+    [Parameter] public string Word { get; set; }
+    [Parameter] public EventCallback OnPlayAgain { get; set; }
+
+    private void OnPlayAgainClick()
+    {
+        OnPlayAgain.InvokeAsync();
+    }
+}
+
+<div class="modal @(IsVisible ? "show" : "")">
+    <div class="container">
+        <div class="header">
+            @(GameWon ? "Wygrałeś" : "Przegrałeś")
+        </div>
+        <div class="answerLabel">Poprawna odpowiedź: </div>
+        <div class="answer">@Word</div>
+        <div class="question">
+            <a class="question" href="@($"https://sjp.pwn.pl/szukaj/{Word}.html")" target="_blank">
+                Co oznacza to słowo?
+            </a>
+        </div>
+        <button class="retry-btn" @onclick="OnPlayAgainClick">Zagraj ponownie</button>
+    </div>
+</div>
