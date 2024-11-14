@@ -1,0 +1,5 @@
+﻿zebra
+krzak
+winda
+kotek
+bilet

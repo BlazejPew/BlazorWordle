@@ -1,6 +1,7 @@
 ﻿@page "/"
 @implements IAsyncDisposable
 @inject IJSRuntime JSRuntime
+@inject HttpClient Http
 @rendermode InteractiveServer
 <script src="keyboardListener.js"></script>
 
@@ -21,6 +22,14 @@
         }
     }
 </div>
+
+@if (showAlert)
+{
+    <div class="alert @(showAlert ? "show" : "hidden")">
+        Nie znaleziono słowa!
+    </div>
+}
+
 
 <div class="keyboard">
     <div class="row row-1">
@@ -47,18 +56,27 @@
     </div>
 </div>
 
-<Modal IsVisible="gameOver" OnPlayAgain="RestartGame" Word=@word GameWon=@gameWon />
+
+<Modal IsVisible="gameOver" OnPlayAgain="RestartGame" Word=@currentWord GameWon=@gameWon />
 
 
 @code {
     private DotNetObjectReference<Home>? dotNetHelper;
     private string[,] grid = new string[6, 5];
     private int currentRow = 0;
-    private string word = "BLAZE";
+    private List<string> words = new List<string>();
+    private string currentWord = "BLAZE";
     private string[,] cellClasses = new string[6, 5];
     private bool gameWon = false;
     private bool gameOver = false;
     private bool isGameLocked = false;
+    private bool showAlert = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadWordsFromFile();
+        SelectRandomWord();
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -133,9 +151,27 @@
                 bool isWin = true;
                 bool[] letterUsed = new bool[5];
 
+                string guessWord = "";
                 for (int col = 0; col < 5; col++)
                 {
-                    if (grid[currentRow, col] == word[col].ToString())
+                    guessWord += grid[currentRow, col];
+                }
+
+                if (!words.Contains(guessWord.ToUpper()))
+                {
+                    showAlert = true;
+                    StateHasChanged();  
+                    await Task.Delay(2000);  
+                    showAlert = false; 
+                    StateHasChanged();
+                    return; 
+                }
+
+
+
+                for (int col = 0; col < 5; col++)
+                {
+                    if (grid[currentRow, col] == currentWord[col].ToString())
                     {
                         cellClasses[currentRow, col] = "correct";
                         letterUsed[col] = true;
@@ -153,7 +189,7 @@
                         bool found = false;
                         for (int i = 0; i < 5; i++)
                         {
-                            if (grid[currentRow, col] == word[i].ToString() && !letterUsed[i])
+                            if (grid[currentRow, col] == currentWord[i].ToString() && !letterUsed[i])
                             {
                                 cellClasses[currentRow, col] = "present";
                                 letterUsed[i] = true;
@@ -188,6 +224,8 @@
             }
         }
     }
+
+
 
     private async Task TriggerAnimationForRow(int row)
     {
@@ -230,6 +268,8 @@
         currentRow = 0;
         gameWon = false;
         gameOver = false;
+
+        SelectRandomWord();
         StateHasChanged();
     }
 
@@ -242,6 +282,39 @@
         }
         return className;
     }
+
+    private async Task LoadWordsFromFile()
+    {
+        try
+        {
+            var fileContent = await Http.GetStringAsync("/words.txt");
+
+            var allWords = fileContent.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                                       .Select(word => word.Trim()) 
+                                       .Where(word => word.Length == 5) 
+                                       .Select(word => word.ToUpper())  
+                                       .ToList();  
+
+            words = allWords;  
+
+            
+            
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+
+    private void SelectRandomWord()
+    {
+        if (words.Count > 0)
+        {
+            var random = new Random();
+            currentWord = words[random.Next(words.Count)];
+        }
+    }
+
 
     public async ValueTask DisposeAsync()
     {

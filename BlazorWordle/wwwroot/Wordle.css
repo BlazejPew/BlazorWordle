@@ -35,7 +35,7 @@
         text-transform: uppercase;
         border-radius: 4px;
         box-sizing: border-box;
-        transition: background-color 0.3s, color 0.3s; /* Add transitions for color change */
+        transition: background-color 0.3s, color 0.3s; 
     }
 
 .keyboard {
@@ -78,9 +78,9 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: background-color 0.2s ease, /* Płynna zmiana tła */
-        box-shadow 0.2s ease, /* Płynna zmiana cienia */
-        transform 0.1s ease; /* Płynna zmiana przesunięcia */
+        transition: background-color 0.2s ease, 
+        box-shadow 0.2s ease,
+        transform 0.1s ease; 
     }
 
     .keyboard .delete,
@@ -90,7 +90,7 @@
     }
 
     .keyboard button:hover {
-        background-color: #b5b5b7; /* Zmiana koloru przy najechaniu */
+        background-color: #b5b5b7; 
     }
 
     .keyboard button:active {
@@ -151,3 +151,29 @@
     color: white !important;
 }
 
+.alert {
+    position: absolute;
+    top: 5%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: black;
+    color: white;
+    padding: 10px 10px;
+    font-size: 18px;
+    font-weight: bold;
+    border-radius: 10px;
+    text-align: center;
+    background-color: rgba(0, 0, 0, 0.8);
+    z-index: 1000. opacity: 1;
+    transition: opacity 0.5s ease;
+}
+
+    .alert.hidden {
+        opacity: 0;
+    }
+
+.alert.show {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.5s ease;
+}
