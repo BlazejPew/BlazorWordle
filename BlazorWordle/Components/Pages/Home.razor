@@ -26,9 +26,10 @@
 @if (showAlert)
 {
     <div class="alert @(showAlert ? "show" : "hidden")">
-        Nie znaleziono słowa!
+        @alertMessage
     </div>
 }
+
 
 
 <div class="keyboard">
@@ -59,7 +60,6 @@
 
 <Modal IsVisible="gameOver" OnPlayAgain="RestartGame" Word=@currentWord GameWon=@gameWon />
 
-
 @code {
     private DotNetObjectReference<Home>? dotNetHelper;
     private string[,] grid = new string[6, 5];
@@ -71,6 +71,7 @@
     private bool gameOver = false;
     private bool isGameLocked = false;
     private bool showAlert = false;
+    private string alertMessage = "";
 
     protected override async Task OnInitializedAsync()
     {
@@ -146,103 +147,112 @@
                 }
             }
 
-            if (allCellsFilled)
+            if (!allCellsFilled)
             {
-                bool isWin = true;
-                bool[] letterUsed = new bool[5];
-
-                string guessWord = "";
-                for (int col = 0; col < 5; col++)
-                {
-                    guessWord += grid[currentRow, col];
-                }
-
-                if (!words.Contains(guessWord.ToUpper()))
-                {
-                    showAlert = true;
-                    StateHasChanged();  
-                    await Task.Delay(2000);  
-                    showAlert = false; 
-                    StateHasChanged();
-                    return; 
-                }
-
-
-
-                for (int col = 0; col < 5; col++)
-                {
-                    if (grid[currentRow, col] == currentWord[col].ToString())
-                    {
-                        cellClasses[currentRow, col] = "correct";
-                        letterUsed[col] = true;
-                    }
-                    else
-                    {
-                        isWin = false;
-                    }
-                }
-
-                for (int col = 0; col < 5; col++)
-                {
-                    if (cellClasses[currentRow, col] != "correct")
-                    {
-                        bool found = false;
-                        for (int i = 0; i < 5; i++)
-                        {
-                            if (grid[currentRow, col] == currentWord[i].ToString() && !letterUsed[i])
-                            {
-                                cellClasses[currentRow, col] = "present";
-                                letterUsed[i] = true;
-                                found = true;
-                                break;
-                            }
-                        }
-
-                        if (!found)
-                        {
-                            cellClasses[currentRow, col] = "absent";
-                        }
-                    }
-                }
-
-                await TriggerAnimationForRow(currentRow);
-
-                if (isWin)
-                {
-                    gameWon = true;
-                    gameOver = true; 
-                }
-
-                currentRow++;
-
-                if (currentRow == 6 && !gameWon)
-                {
-                    gameOver = true; 
-                }
-
+                showAlert = true;
+                alertMessage = "Za mało liter";
                 StateHasChanged();
+                await Task.Delay(2000);
+                showAlert = false;
+                StateHasChanged();
+                return;
             }
+
+            string guessWord = "";
+            for (int col = 0; col < 5; col++)
+            {
+                guessWord += grid[currentRow, col];
+            }
+
+            if (!words.Contains(guessWord.ToUpper()))
+            {
+                showAlert = true;
+                alertMessage = "Nie znaleziono słowa!";
+                StateHasChanged();
+                await Task.Delay(2000);
+                showAlert = false;
+                StateHasChanged();
+                return;
+            }
+
+            bool isWin = true;
+            bool[] letterUsed = new bool[5];
+
+            for (int col = 0; col < 5; col++)
+            {
+                if (grid[currentRow, col] == currentWord[col].ToString())
+                {
+                    cellClasses[currentRow, col] = "correct";
+                    letterUsed[col] = true;
+                }
+                else
+                {
+                    isWin = false;
+                }
+            }
+
+            for (int col = 0; col < 5; col++)
+            {
+                if (cellClasses[currentRow, col] != "correct")
+                {
+                    bool found = false;
+                    for (int i = 0; i < 5; i++)
+                    {
+                        if (grid[currentRow, col] == currentWord[i].ToString() && !letterUsed[i])
+                        {
+                            cellClasses[currentRow, col] = "present";
+                            letterUsed[i] = true;
+                            found = true;
+                            break;
+                        }
+                    }
+
+                    if (!found)
+                    {
+                        cellClasses[currentRow, col] = "absent";
+                    }
+                }
+            }
+
+            await TriggerAnimationForRow(currentRow);
+
+            if (isWin)
+            {
+                gameWon = true;
+                gameOver = true;
+            }
+
+            currentRow++;
+
+            if (currentRow == 6 && !gameWon)
+            {
+                gameOver = true;
+            }
+
+            StateHasChanged();
         }
     }
 
 
 
+
     private async Task TriggerAnimationForRow(int row)
     {
-        isGameLocked = true; 
+        isGameLocked = true;
 
         for (int col = 0; col < 5; col++)
         {
-            if (cellClasses[row, col] == "correct" || cellClasses[row, col] == "present" || cellClasses[row, col] == "absent")
+            if (cellClasses[row, col] != "correct")
             {
-                cellClasses[row, col] += " flip";
-                StateHasChanged();
-                await Task.Delay(200); 
+                await Task.Delay(100);  
             }
+            cellClasses[row, col] += " flip";
+            StateHasChanged();
+            await Task.Delay(200);
         }
 
-        await Task.Delay(200); 
-        isGameLocked = false;  
+        await Task.Delay(200);
+        isGameLocked = false;
     }
 
     private void DeleteLetter()
