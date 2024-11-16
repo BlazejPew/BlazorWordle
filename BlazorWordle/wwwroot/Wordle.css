@@ -168,9 +168,9 @@
     transition: opacity 0.5s ease;
 }
 
-    .alert.hidden {
-        opacity: 0;
-    }
+.alert.hidden {
+    opacity: 0;
+}
 
 .alert.show {
     opacity: 1;

@@ -10,7 +10,6 @@
 <link rel="stylesheet" type="text/css" href="Wordle.css?version=0.1" />
 <link rel="stylesheet" type="text/css" href="Modal.css?version=0.1" />
 
-
 <div class="grid">
     @for (int row = 0; row < 6; row++)
     {
@@ -30,20 +29,18 @@
     </div>
 }
 
-
-
 <div class="keyboard">
     <div class="row row-1">
         @foreach (var letter in new[] { "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P" })
         {
-                <button @onclick="() => OnKeyPress(letter)">@letter</button>
+            <button @onclick="() => OnKeyPress(letter)">@letter</button>
         }
     </div>
 
     <div class="row row-2">
         @foreach (var letter in new[] { "A", "S", "D", "F", "G", "H", "J", "K", "L" })
         {
-                <button @onclick="() => OnKeyPress(letter)">@letter</button>
+            <button @onclick="() => OnKeyPress(letter)">@letter</button>
         }
     </div>
 
@@ -51,7 +48,7 @@
         <button class="enter" @onclick='() => OnKeyPress("ENTER")'>ENTER</button>
         @foreach (var letter in new[] { "Z", "X", "C", "V", "B", "N", "M" })
         {
-                <button @onclick="() => OnKeyPress(letter)">@letter</button>
+            <button @onclick="() => OnKeyPress(letter)">@letter</button>
         }
         <button class="delete" @onclick='() => OnKeyPress("BACKSPACE")'>←</button>
     </div>
@@ -149,12 +146,7 @@
 
             if (!allCellsFilled)
             {
-                showAlert = true;
-                alertMessage = "Za mało liter";
-                StateHasChanged();
-                await Task.Delay(2000);
-                showAlert = false;
-                StateHasChanged();
+                await ShowAlert("Za mało liter");
                 return;
             }
 
@@ -167,11 +159,7 @@
             if (!words.Contains(guessWord.ToUpper()))
             {
                 showAlert = true;
-                alertMessage = "Nie znaleziono słowa!";
-                StateHasChanged();
-                await Task.Delay(2000);
-                showAlert = false;
-                StateHasChanged();
+                await ShowAlert("Nie znaleziono słowa");
                 return;
             }
 
@@ -306,9 +294,6 @@
                                        .ToList();  
 
             words = allWords;  
-
-            
-            
         }
         catch (Exception ex)
         {
@@ -330,4 +315,15 @@
     {
         dotNetHelper?.Dispose();
     }
+
+    private async Task ShowAlert(string message)
+    {
+        alertMessage = message;
+        showAlert = true;
+        StateHasChanged();
+        await Task.Delay(2000);
+        showAlert = false;
+        StateHasChanged();
+    }
+
 }
