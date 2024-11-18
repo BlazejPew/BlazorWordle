@@ -132,97 +132,119 @@
 
     private async Task SubmitGuess()
     {
-        if (currentRow < 6)
+        if (currentRow >= 6)
+            return;
+
+        if (!ValidateRow())
         {
-            bool allCellsFilled = true;
-            for (int col = 0; col < 5; col++)
-            {
-                if (string.IsNullOrEmpty(grid[currentRow, col]))
-                {
-                    allCellsFilled = false;
-                    break;
-                }
-            }
-
-            if (!allCellsFilled)
-            {
-                await ShowAlert("Za mało liter");
-                return;
-            }
-
-            string guessWord = "";
-            for (int col = 0; col < 5; col++)
-            {
-                guessWord += grid[currentRow, col];
-            }
-
-            if (!words.Contains(guessWord.ToUpper()))
-            {
-                showAlert = true;
-                await ShowAlert("Nie znaleziono słowa");
-                return;
-            }
-
-            bool isWin = true;
-            bool[] letterUsed = new bool[5];
-
-            for (int col = 0; col < 5; col++)
-            {
-                if (grid[currentRow, col] == currentWord[col].ToString())
-                {
-                    cellClasses[currentRow, col] = "correct";
-                    letterUsed[col] = true;
-                }
-                else
-                {
-                    isWin = false;
-                }
-            }
-
-            for (int col = 0; col < 5; col++)
-            {
-                if (cellClasses[currentRow, col] != "correct")
-                {
-                    bool found = false;
-                    for (int i = 0; i < 5; i++)
-                    {
-                        if (grid[currentRow, col] == currentWord[i].ToString() && !letterUsed[i])
-                        {
-                            cellClasses[currentRow, col] = "present";
-                            letterUsed[i] = true;
-                            found = true;
-                            break;
-                        }
-                    }
-
-                    if (!found)
-                    {
-                        cellClasses[currentRow, col] = "absent";
-                    }
-                }
-            }
-
-            await TriggerAnimationForRow(currentRow);
-
-            if (isWin)
-            {
-                gameWon = true;
-                gameOver = true;
-            }
-
-            currentRow++;
-
-            if (currentRow == 6 && !gameWon)
-            {
-                gameOver = true;
-            }
-
-            StateHasChanged();
+            await ShowAlert("Za mało liter");
+            return;
         }
+
+        var guessWord = GetGuessWord();
+
+        if (!IsWordValid(guessWord))
+        {
+            await ShowAlert("Nie znaleziono słowa");
+            return;
+        }
+
+        bool isWin = true;
+        bool[] letterUsed = new bool[5];
+
+        for (int col = 0; col < 5; col++)
+        {
+            if (grid[currentRow, col] == currentWord[col].ToString())
+            {
+                cellClasses[currentRow, col] = "correct";
+                letterUsed[col] = true;
+            }
+            else
+            {
+                isWin = false;
+            }
+        }
+
+        for (int col = 0; col < 5; col++)
+        {
+            if (cellClasses[currentRow, col] != "correct")
+            {
+                bool found = false;
+                for (int i = 0; i < 5; i++)
+                {
+                    if (grid[currentRow, col] == currentWord[i].ToString() && !letterUsed[i])
+                    {
+                        cellClasses[currentRow, col] = "present";
+                        letterUsed[i] = true;
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found)
+                {
+                    cellClasses[currentRow, col] = "absent";
+                }
+            }
+        }
+
+        await TriggerAnimationForRow(currentRow);
+
+        if (isWin)
+        {
+            gameWon = true;
+            gameOver = true;
+        }
+
+        currentRow++;
+        if (currentRow == 6 && !gameWon)
+        {
+            gameOver = true;
+        }
+
+        StateHasChanged();
     }
 
 
+    private bool ValidateRow()
+    {
+        for (int col = 0; col < 5; col++)
+        {
+            if (string.IsNullOrEmpty(grid[currentRow, col]))
+                return false;
+        }
+        return true;
+    }
 
+    private string GetGuessWord()
+    {
+        var guessWord = "";
+        for (int col = 0; col < 5; col++)
+        {
+            guessWord += grid[currentRow, col];
+        }
+        return guessWord.ToUpper();
+    }
+
+    private bool IsWordValid(string guessWord)
+    {
+        return words.Contains(guessWord);
+    }
+
+    private void UpdateGameState()
+    {
+        if (gameWon)
+        {
+            gameOver = true;
+            return;
+        }
+
+        currentRow++;
+        if (currentRow == 6 && !gameWon)
+        {
+            gameOver = true;
+        }
+    }
 
     private async Task TriggerAnimationForRow(int row)
     {
@@ -308,6 +330,7 @@
             var random = new Random();
             currentWord = words[random.Next(words.Count)];
         }
+        Console.WriteLine(currentWord);
     }
 
 
