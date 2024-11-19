@@ -69,13 +69,15 @@
     private bool isGameLocked = false;
     private bool showAlert = false;
     private string alertMessage = "";
-
+    
+    // Rejestruje klawiaturę w przeglądarce i ładuje słowa na starcie.
     protected override async Task OnInitializedAsync()
     {
         await LoadWordsFromFile();
         SelectRandomWord();
     }
 
+    // Wywołuje się po renderowaniu komponentu, rejestrując nasłuchiwanie klawiatury.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
@@ -85,6 +87,7 @@
         }
     }
 
+    // Obsługuje zdarzenia klawiatury (ENTER, BACKSPACE, litery).
     [JSInvokable]
     public async Task OnKeyPress(string key)
     {
@@ -109,6 +112,7 @@
         StateHasChanged();
     }
 
+    // Dodaje literę do bieżącego wiersza.
     private void AddLetter(string letter)
     {
         if (isGameLocked)
@@ -130,6 +134,7 @@
         }
     }
 
+    // Sprawdza zgadywane słowo, ocenia je i aktualizuje grę.
     private async Task SubmitGuess()
     {
         if (currentRow >= 6)
@@ -152,6 +157,7 @@
         bool isWin = true;
         bool[] letterUsed = new bool[5];
 
+        // Oznaczenie poprawnych liter na właściwych miejscach.
         for (int col = 0; col < 5; col++)
         {
             if (grid[currentRow, col] == currentWord[col].ToString())
@@ -165,9 +171,10 @@
             }
         }
 
+        // Oznaczenie liter występujących na innych pozycjach.
         for (int col = 0; col < 5; col++)
         {
-            if (cellClasses[currentRow, col] != "correct")
+            if (cellClasses[currentRow, col] != "correct") // Jeśli litera nie jest na właściwym miejscu.
             {
                 bool found = false;
                 for (int i = 0; i < 5; i++)
@@ -188,8 +195,10 @@
             }
         }
 
+        // Animacje dla zgadywanego wiersza.
         await TriggerAnimationForRow(currentRow);
 
+        // Aktualizacja stanu gry.
         if (isWin)
         {
             gameWon = true;
@@ -205,7 +214,7 @@
         StateHasChanged();
     }
 
-
+    // Sprawdza, czy bieżący wiersz został wypełniony.
     private bool ValidateRow()
     {
         for (int col = 0; col < 5; col++)
@@ -215,7 +224,8 @@
         }
         return true;
     }
-
+    
+    // Pobiera słowo z aktualnego wiersza jako string.
     private string GetGuessWord()
     {
         var guessWord = "";
@@ -226,11 +236,13 @@
         return guessWord.ToUpper();
     }
 
+    // Sprawdza, czy słowo jest w bazie słów.
     private bool IsWordValid(string guessWord)
     {
         return words.Contains(guessWord);
     }
 
+    // Aktualizuje stan gry po każdej próbie.
     private void UpdateGameState()
     {
         if (gameWon)
@@ -246,6 +258,7 @@
         }
     }
 
+    // Dodaje animację dla wiersza.
     private async Task TriggerAnimationForRow(int row)
     {
         isGameLocked = true;
@@ -265,6 +278,7 @@
         isGameLocked = false;
     }
 
+    // Usuwa ostatnią literę w bieżącym wierszu.
     private void DeleteLetter()
     {
         if (currentRow < 6)
@@ -281,6 +295,7 @@
         }
     }
 
+    // Restartuje grę i stan okna.
     private async Task RestartGame()
     {
         grid = new string[6, 5];
@@ -292,7 +307,7 @@
         SelectRandomWord();
         StateHasChanged();
     }
-
+    // Zwraca klasę CSS dla danej komórki w siatce.
     private string GetCellClass(int row, int col)
     {
         var className = cellClasses[row, col] ?? "";
@@ -303,6 +318,7 @@
         return className;
     }
 
+    // Ładuje listę słów z pliku words.txt.
     private async Task LoadWordsFromFile()
     {
         try
@@ -323,6 +339,7 @@
         }
     }
 
+    // Losuje nowe słowo do zgadywania.
     private void SelectRandomWord()
     {
         if (words.Count > 0)
@@ -330,15 +347,15 @@
             var random = new Random();
             currentWord = words[random.Next(words.Count)];
         }
-        Console.WriteLine(currentWord);
     }
 
-
+    // Usuwa odniesienia i zasoby po zakończeniu.
     public async ValueTask DisposeAsync()
     {
         dotNetHelper?.Dispose();
     }
 
+    // Wyświetla alert z wiadomością na krótki czas.
     private async Task ShowAlert(string message)
     {
         alertMessage = message;
