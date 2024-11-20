@@ -19,7 +19,6 @@ zegar
 chleb
 rower
 grzyb
-szczyt
 arbuz
 kwiat
 chata
@@ -38,7 +37,6 @@ ogien
 wrota
 gleba
 zgoda
-rycerz
 groch
 baron
 sonda

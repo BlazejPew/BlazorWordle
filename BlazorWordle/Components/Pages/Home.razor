@@ -91,10 +91,8 @@
     [JSInvokable]
     public async Task OnKeyPress(string key)
     {
-        if (isGameLocked)
-        {
+        if (isGameLocked || gameOver)
             return;
-        }
 
         if (key == "ENTER")
         {
@@ -115,10 +113,8 @@
     // Dodaje literę do bieżącego wiersza.
     private void AddLetter(string letter)
     {
-        if (isGameLocked)
-        {
+        if (isGameLocked || gameOver)
             return; 
-        }
 
         if (currentRow < 6)
         {
@@ -358,6 +354,9 @@
     // Wyświetla alert z wiadomością na krótki czas.
     private async Task ShowAlert(string message)
     {
+        if(gameOver)
+            return;
+
         alertMessage = message;
         showAlert = true;
         StateHasChanged();
