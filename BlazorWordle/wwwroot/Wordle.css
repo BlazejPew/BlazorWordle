@@ -65,40 +65,40 @@
     grid-template-columns: repeat(11, 45px);
 }
 
-    .keyboard button {
-        width: 50px;
-        height: 60px;
-        background-color: #818384;
-        color: #ffffff;
-        border: none;
-        border-radius: 4px;
-        font-size: 16px;
-        font-weight: bold;
-        text-transform: uppercase;
-        cursor: pointer;
-        box-shadow: 0px 2px 0px #565758;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: background-color 0.2s ease, 
-        box-shadow 0.2s ease,
-        transform 0.1s ease; 
-    }
+.keyboard button {
+    width: 50px;
+    height: 60px;
+    background-color: #818384;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    font-size: 16px;
+    font-weight: bold;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0px 2px 0px #565758;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s ease, 
+    box-shadow 0.2s ease,
+    transform 0.1s ease; 
+}
 
-    .keyboard .delete,
-    .keyboard .enter {
-        width: 105px;
-        grid-column: span 2;
-    }
+.keyboard .delete,
+.keyboard .enter {
+    width: 105px;
+    grid-column: span 2;
+}
 
-    .keyboard button:hover {
-        background-color: #b5b5b7; 
-    }
+.keyboard button:hover {
+    background-color: #b5b5b7; 
+}
 
-    .keyboard button:active {
-        box-shadow: 0 5px #666;
-        transform: translateY(4px);
-    }
+.keyboard button:active {
+    box-shadow: 0 5px #666;
+    transform: translateY(4px);
+}
 
 
 

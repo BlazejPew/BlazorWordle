@@ -69,7 +69,7 @@
     private bool isGameLocked = false;
     private bool showAlert = false;
     private string alertMessage = "";
-    
+
     // Rejestruje klawiaturę w przeglądarce i ładuje słowa na starcie.
     protected override async Task OnInitializedAsync()
     {
@@ -220,7 +220,7 @@
         }
         return true;
     }
-    
+
     // Pobiera słowo z aktualnego wiersza jako string.
     private string GetGuessWord()
     {
@@ -277,8 +277,8 @@
     // Usuwa ostatnią literę w bieżącym wierszu.
     private void DeleteLetter()
     {
-        if (currentRow < 6)
-        {
+        if (currentRow < 6 || gameOver)
+    {
             for (int col = 4; col >= 0; col--)
             {
                 if (!string.IsNullOrEmpty(grid[currentRow, col]))
@@ -364,5 +364,4 @@
         showAlert = false;
         StateHasChanged();
     }
-
 }
