@@ -1,8 +1,10 @@
 ﻿@page "/"
 @implements IAsyncDisposable
 @inject IJSRuntime JSRuntime
+@inject IWebHostEnvironment Env
 @inject HttpClient Http
 @rendermode InteractiveServer
+
 <script src="keyboardListener.js"></script>
 
 <PageTitle>Wordle</PageTitle>
@@ -319,15 +321,13 @@
     {
         try
         {
-            var fileContent = await Http.GetStringAsync("/words.txt");
+            var path = Path.Combine(Env.WebRootPath, "words.txt");
+            var lines = await File.ReadAllLinesAsync(path);
 
-            var allWords = fileContent.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-                                       .Select(word => word.Trim()) 
-                                       .Where(word => word.Length == 5) 
-                                       .Select(word => word.ToUpper())  
-                                       .ToList();  
-
-            words = allWords;  
+            words = lines
+                .Select(w => w.Trim().ToUpper())
+                .Where(w => w.Length == 5)
+                .ToList();
         }
         catch (Exception ex)
         {
