@@ -2,7 +2,6 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JSRuntime
 @inject IWebHostEnvironment Env
-@inject HttpClient Http
 @rendermode InteractiveServer
 
 <script src="keyboardListener.js"></script>
@@ -11,6 +10,7 @@
 
 <link rel="stylesheet" type="text/css" href="Wordle.css?version=0.1" />
 <link rel="stylesheet" type="text/css" href="Modal.css?version=0.1" />
+<link rel="stylesheet" type="text/css" href="WordList.css?version=0.1" />
 
 <div class="grid">
     @for (int row = 0; row < 6; row++)
@@ -56,6 +56,20 @@
     </div>
 </div>
 
+<aside class="word-panel">
+    <h3>Lista słów (@filteredWords.Count)</h3>
+    <input class="word-search" placeholder="Szukaj..." value="@searchText"
+           @oninput="OnSearchChanged" />
+    <div class="word-list">
+        <Virtualize Items="filteredWords" ItemSize="30" Context="w">
+            <button class="word-item @(guessedWords.Contains(w) ? "used" : "")"
+                    @onmousedown:preventDefault="true"
+                    @onclick="() => FillWord(w)">
+                @w
+            </button>
+        </Virtualize>
+    </div>
+</aside>
 
 <Modal IsVisible="gameOver" OnPlayAgain="RestartGame" Word=@currentWord GameWon=@gameWon />
 
@@ -64,6 +78,9 @@
     private string[,] grid = new string[6, 5];
     private int currentRow = 0;
     private List<string> words = new List<string>();
+    private List<string> filteredWords = new List<string>();
+    private HashSet<string> guessedWords = new HashSet<string>();
+    private string searchText = "";
     private string currentWord = "BLAZE";
     private string[,] cellClasses = new string[6, 5];
     private bool gameWon = false;
@@ -72,7 +89,7 @@
     private bool showAlert = false;
     private string alertMessage = "";
 
-    // Rejestruje klawiaturę w przeglądarce i ładuje słowa na starcie.
+    // Ładuje słowa na starcie i losuje słowo do zgadnięcia.
     protected override async Task OnInitializedAsync()
     {
         await LoadWordsFromFile();
@@ -98,7 +115,7 @@
 
         if (key == "ENTER")
         {
-            SubmitGuess();
+            await SubmitGuess();
         }
         else if (key == "BACKSPACE")
         {
@@ -116,7 +133,7 @@
     private void AddLetter(string letter)
     {
         if (isGameLocked || gameOver)
-            return; 
+            return;
 
         if (currentRow < 6)
         {
@@ -130,6 +147,34 @@
                 }
             }
         }
+    }
+
+    // Wpisuje słowo z listy do bieżącego wiersza.
+    private void FillWord(string word)
+    {
+        if (isGameLocked || gameOver || currentRow >= 6)
+            return;
+
+        for (int col = 0; col < 5; col++)
+        {
+            grid[currentRow, col] = word[col].ToString();
+            cellClasses[currentRow, col] = "typing";
+        }
+    }
+
+    // Filtruje listę słów według tekstu z wyszukiwarki.
+    private void ApplyFilter()
+    {
+        var s = searchText.Trim().ToUpper();
+        filteredWords = string.IsNullOrEmpty(s)
+            ? words
+            : words.Where(w => w.Contains(s)).ToList();
+    }
+
+    private void OnSearchChanged(ChangeEventArgs e)
+    {
+        searchText = e.Value?.ToString() ?? "";
+        ApplyFilter();
     }
 
     // Sprawdza zgadywane słowo, ocenia je i aktualizuje grę.
@@ -151,6 +196,8 @@
             await ShowAlert("Nie znaleziono słowa");
             return;
         }
+
+        guessedWords.Add(guessWord);
 
         bool isWin = true;
         bool[] letterUsed = new bool[5];
@@ -240,22 +287,6 @@
         return words.Contains(guessWord);
     }
 
-    // Aktualizuje stan gry po każdej próbie.
-    private void UpdateGameState()
-    {
-        if (gameWon)
-        {
-            gameOver = true;
-            return;
-        }
-
-        currentRow++;
-        if (currentRow == 6 && !gameWon)
-        {
-            gameOver = true;
-        }
-    }
-
     // Dodaje animację dla wiersza.
     private async Task TriggerAnimationForRow(int row)
     {
@@ -265,7 +296,7 @@
         {
             if (cellClasses[row, col] != "correct")
             {
-                await Task.Delay(100);  
+                await Task.Delay(100);
             }
             cellClasses[row, col] += " flip";
             StateHasChanged();
@@ -279,8 +310,8 @@
     // Usuwa ostatnią literę w bieżącym wierszu.
     private void DeleteLetter()
     {
-        if (currentRow < 6 || gameOver)
-    {
+        if (currentRow < 6 && !gameOver)
+        {
             for (int col = 4; col >= 0; col--)
             {
                 if (!string.IsNullOrEmpty(grid[currentRow, col]))
@@ -301,22 +332,19 @@
         currentRow = 0;
         gameWon = false;
         gameOver = false;
+        guessedWords.Clear();
 
         SelectRandomWord();
         StateHasChanged();
     }
+
     // Zwraca klasę CSS dla danej komórki w siatce.
     private string GetCellClass(int row, int col)
     {
-        var className = cellClasses[row, col] ?? "";
-        if (string.IsNullOrEmpty(className))
-        {
-            className = "";
-        }
-        return className;
+        return cellClasses[row, col] ?? "";
     }
 
-    // Ładuje listę słów z pliku words.txt.
+    // Ładuje listę słów z pliku wwwroot/words.txt.
     private async Task LoadWordsFromFile()
     {
         try
@@ -327,7 +355,12 @@
             words = lines
                 .Select(w => w.Trim().ToUpper())
                 .Where(w => w.Length == 5)
+                .Distinct()
+                .OrderBy(w => w)
                 .ToList();
+
+            ApplyFilter();
+            Console.WriteLine($"Załadowano słów: {words.Count}");
         }
         catch (Exception ex)
         {
@@ -354,7 +387,7 @@
     // Wyświetla alert z wiadomością na krótki czas.
     private async Task ShowAlert(string message)
     {
-        if(gameOver)
+        if (gameOver)
             return;
 
         alertMessage = message;
